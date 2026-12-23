@@ -44,7 +44,7 @@ Maintainer: ManBoyx <ManBoyx@users.noreply.github.com>
 Section: sound
 Priority: optional
 Installed-Size: $(du -sk "$deb/usr" | cut -f1)
-Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, zlib1g, libglib2.0-0 | libglib2.0-0t64, libdbus-1-3, libfontconfig1, libfreetype6, libx11-6, libx11-xcb1, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, pipewire-bin, pulseaudio-utils, procps, libnotify-bin
+Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, zlib1g, libglib2.0-0 | libglib2.0-0t64, libdbus-1-3, libfontconfig1, libfreetype6, libx11-6, libx11-xcb1, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, libgssapi-krb5-2, pipewire-bin, pulseaudio-utils, procps, libnotify-bin
 Recommends: kwin-wayland, pipewire-pulse, swh-plugins, rubberband-ladspa
 Homepage: https://github.com/ManBoyx/audio-follow
 Description: Le son suit la fenêtre, pour KDE Plasma et PipeWire

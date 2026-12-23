@@ -63,7 +63,7 @@ jobs:
           docker run --rm -v "$PWD:/projet" -w /projet -e DEBIAN_FRONTEND=noninteractive -e APPIMAGE_EXTRACT_AND_RUN=1 -e APP ubuntu:24.04 bash -euc '
             apt-get update -qq
             apt-get install -y -qq --no-install-recommends ./recu/*.deb >/dev/null
-            find "/usr/lib/$APP" \( -name "libQt6*.so*" -o -name "*.abi3.so" -o -name "libqxcb.so" -o -name "libqwayland*.so" \) ! -name "*EglFS*" -exec ldd {} + > /tmp/ldd.txt
+            find "/usr/lib/$APP" \( -name "libQt6*.so*" -o -name "*.abi3.so" -o -name "libqxcb.so" -o -name "libqwayland*.so" \) ! -name "*EglFS*" -exec env "LD_LIBRARY_PATH=/usr/lib/$APP/_internal" ldd {} + > /tmp/ldd.txt
             if grep "not found" /tmp/ldd.txt; then echo "Dépendance oubliée dans le .deb"; exit 1; fi
             apt-get install -y -qq --no-install-recommends xvfb openbox stalonetray xdotool imagemagick fonts-dejavu-core breeze-icon-theme \
               dbus dbus-bin python3-dbus python3-gi >/dev/null
@@ -71,10 +71,11 @@ jobs:
             dbus-run-session -- paquet/essai-linux.sh appimage ./recu/*.AppImage essais
             apt-get remove -y -qq "$APP" >/dev/null
             test ! -e "/usr/bin/$APP" && test ! -e "/usr/lib/$APP"'
+      # KWin demande le droit de se donner une priorité haute : sans lui, le conteneur refuse de le lancer.
       - name: L'AppImage avec KWin sous Arch Linux
         if: ${{ !cancelled() }}
         run: |
-          docker run --rm -v "$PWD:/projet" -w /projet -e APPIMAGE_EXTRACT_AND_RUN=1 archlinux:latest bash -euc '
+          docker run --rm --cap-add SYS_NICE -v "$PWD:/projet" -w /projet -e APPIMAGE_EXTRACT_AND_RUN=1 archlinux:latest bash -euc '
             pacman -Syu --noconfirm --needed kwin foot dbus glib2 procps-ng ttf-dejavu mesa >/dev/null 2>&1
             dbus-run-session -- paquet/essai-kwin.sh appimage ./recu/*.AppImage essais'
       - uses: actions/upload-artifact@v7

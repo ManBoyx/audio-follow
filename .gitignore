@@ -1,2 +1,6 @@
 hrtf.sofa
 __pycache__/
+/build/
+/dist/
+/sortie/
+/essais/

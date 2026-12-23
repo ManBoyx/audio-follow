@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=audio-follow
+GenericName=Le son suit la fenêtre
+Comment=Le son de chaque application suit la place de sa fenêtre à l'écran
+Exec=audio-follow
+Icon=audio-follow
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=son;audio;casque;fenêtre;panoramique;
+StartupNotify=false

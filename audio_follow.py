@@ -7,11 +7,17 @@ from PySide6 import QtCore, QtDBus, QtGui, QtWidgets
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.expanduser("~/.config/audio-follow.json")
 CHAIN_DIR = os.path.expanduser("~/.cache/audio-follow/chains")
-HRTF = os.path.join(HERE, "hrtf.sofa")
+DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "audio-follow")
+LADSPA = next((d for d in ("/usr/lib64/ladspa", "/usr/lib/ladspa") if os.path.isdir(d)), "/usr/lib64/ladspa")
 SCRIPT_NAME = "audiofollow"
 SPREAD_AZ = 50.0    # degrés max gauche/droite
 MIC_INPUT_PCT = 45   # volume matériel du micro (évite la saturation)
 SPREAD_EL = 40.0    # degrés max haut/bas
+
+
+def hrtf():
+    """Fichier HRTF (non fourni) : à côté du programme, sinon dans le dossier de l'utilisateur. None s'il manque."""
+    return next((f for f in (os.path.join(d, "hrtf.sofa") for d in (HERE, DATA_DIR)) if os.path.isfile(f)), None)
 
 
 def pactl_json(*args):
@@ -53,7 +59,7 @@ def chain_conf(sid, variant):
         nodes = f'''
       {{ type = builtin label = mixer name = mix control = {{ "Gain 1" = 0.5 "Gain 2" = 0.5 }} }}
       {{ type = builtin label = bq_lowpass name = lp control = {{ "Freq" = 20000.0 "Q" = 0.7 "Gain" = 1.0 }} }}
-      {{ type = sofa label = spatializer name = spat config = {{ filename = "{HRTF}" }}
+      {{ type = sofa label = spatializer name = spat config = {{ filename = "{hrtf()}" }}
          control = {{ "Azimuth" = 0.0 "Elevation" = 0.0 "Radius" = 1.0 }} }}'''
         links = '{ output = "mix:Out" input = "lp:In" } { output = "lp:Out" input = "spat:In" }'
         inputs, outputs = '"mix:In 1" "mix:In 2"', '"spat:Out L" "spat:Out R"'
@@ -144,7 +150,7 @@ class MicChain:
         self.params, self.want = {}, {}
         os.makedirs(CHAIN_DIR, exist_ok=True)
         self.path = os.path.join(CHAIN_DIR, "mic.conf")
-        L = "/usr/lib64/ladspa"
+        L = LADSPA
         pitch_node = (f'''{{ type = ladspa name = pitch plugin = "{L}/ladspa-rubberband.so" label = rubberband-pitchshifter-mono
           control = {{ "Semitones" = 0 "Cents" = 0 "Crispness" = 3 "Formant Preserving" = 0 "Wet-Dry Mix" = 0 }} }}'''
                       if with_pitch else "")
@@ -271,6 +277,10 @@ class Panel(QtWidgets.QWidget):
 
         root.addWidget(self.section("Casque"))
         root.addLayout(self.row("Audio spatial (haut / bas / gauche / droite)", "spatial"))
+        self.no_hrtf = QtWidgets.QLabel("Fichier hrtf.sofa absent : simple panoramique gauche / droite avec le casque. "
+                                        f"Le fichier va dans {DATA_DIR.replace(os.path.expanduser('~'), '~')}")
+        self.no_hrtf.setWordWrap(True)
+        root.addWidget(self.no_hrtf)
         root.addLayout(self.row("Bascule auto vers le casque", "headphones"))
         root.addLayout(self.row("Notification de connexion", "notify"))
         root.addWidget(self.section("Haut-parleurs"))
@@ -351,6 +361,7 @@ class Panel(QtWidgets.QWidget):
         return r
 
     def sync(self):
+        self.no_hrtf.setVisible(not hrtf())
         for k, sw in self.boxes.items():
             sw.blockSignals(True)
             sw.setChecked(self.app.conf[k])
@@ -546,7 +557,7 @@ class App(QtCore.QObject):
         self.reconcile(pid)
 
     def wants_chain(self, w):
-        spatial = self.hp_present and self.on("spatial")
+        spatial = self.hp_present and self.on("spatial") and hrtf()
         return ("spatial" if spatial else "plain") if (spatial or (self.on("muffle") and w["min"])) else None
 
     def reconcile(self, only_pid=None):
@@ -678,8 +689,9 @@ class App(QtCore.QObject):
         if first:
             return
         if present and self.conf["notify"] and self.conf["enabled"]:
-            spatial = "Audio spatial actif : le son suit la fenêtre" if self.on("spatial") \
-                else "Audio spatial désactivé"
+            spatial = "Audio spatial désactivé" if not self.on("spatial") \
+                else "Audio spatial actif : le son suit la fenêtre" if hrtf() \
+                else "Fichier hrtf.sofa absent : panoramique gauche / droite"
             notify(f"Casque connecté : {hp[1]}", spatial)
         elif not present and self.conf["notify"] and self.conf["enabled"]:
             notify("Casque déconnecté", "Retour aux haut-parleurs")

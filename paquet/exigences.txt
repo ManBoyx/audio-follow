@@ -1,0 +1,5 @@
+# Versions figées des programmes livrés (.github/workflows/compiler.yml). Depuis les sources, Python et PySide6 suffisent.
+PySide6-Essentials==6.12.1
+shiboken6==6.12.1
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
